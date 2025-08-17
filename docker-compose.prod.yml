@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # Aplicação Next.js
+  adhd-organizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: adhd-organizer-app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - NEXT_TELEMETRY_DISABLED=1
+    env_file:
+      - .env.production
+    ports:
+      - "3000:3000"
+    networks:
+      - adhd-network
+    depends_on:
+      - postgres
+      - redis
+
+  # Base de dados PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: adhd-organizer-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-adhd_organizer}
+      POSTGRES_USER: ${POSTGRES_USER:-adhd_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password_123}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - adhd-network
+
+  # Redis para cache e sessões
+  redis:
+    image: redis:7-alpine
+    container_name: adhd-organizer-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_secure_123}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - adhd-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: adhd-organizer-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - ./ssl:/etc/nginx/ssl
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    networks:
+      - adhd-network
+    depends_on:
+      - adhd-organizer
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  adhd-network:
+    driver: bridge

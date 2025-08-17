@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ADHD Organizer 🧠✨
 
 Uma aplicação de produtividade desenvolvida especificamente para pessoas com ADHD, utilizando técnicas de gamificação, Pomodoro adaptável e interface acessível.
@@ -167,3 +168,7 @@ Este projeto está sob a licença MIT.
 ---
 
 Desenvolvido com ❤️ para a comunidade neurodivergente
+=======
+# adhd-organizer
+adhd-organizer app
+>>>>>>> 99561567738277efab0b529755afe8f787b1c628
