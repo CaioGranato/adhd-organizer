@@ -1,8 +1,9 @@
 import { createBrowserClient } from '@supabase/ssr'
 
 export function createClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  // Fallback para valores hard-coded durante build
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://zompvafwtkycpyknxmgz.supabase.co'
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpvbXB2YWZ3dGt5Y3B5a254bWd6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTU0NzQ4MjcsImV4cCI6MjA3MTA1MDgyN30.Vx3LvKIpyVeAJFICy3f96OpAfwmmi9qtO9-6H8nM_sc'
   
   if (!supabaseUrl || !supabaseAnonKey) {
     // Durante o build, retorna um mock client
