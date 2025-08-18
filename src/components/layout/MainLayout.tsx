@@ -82,15 +82,59 @@ export default function MainLayout({ children }: MainLayoutProps) {
   useEffect(() => {
     const loadUser = async () => {
       try {
-        const profile = await authApi.getCurrentProfile()
-        if (profile) {
+        const { createClient } = await import('@/lib/supabase')
+        const supabase = createClient()
+        
+        const { data: { user } } = await supabase.auth.getUser()
+        
+        if (user) {
           setUser({
-            id: profile.id,
-            email: profile.email,
-            name: profile.name,
-            avatar_url: profile.avatar_url,
-            created_at: profile.created_at,
-            updated_at: profile.updated_at,
+            id: user.id,
+            email: user.email || '',
+            name: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Usuário',
+            avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture,
+            created_at: user.created_at,
+            updated_at: user.updated_at,
+            preferences: {
+              theme: 'light',
+              pomodoro_duration: 25,
+              break_duration: 5,
+              long_break_duration: 15,
+              notifications_enabled: true,
+              gamification_enabled: true,
+              focus_sounds_enabled: true,
+              language: 'pt-BR'
+            }
+          })
+        } else {
+          // Não há usuário autenticado, redirecionar para login
+          router.push('/auth/signin')
+        }
+      } catch (error) {
+        console.error('Error loading user:', error)
+        router.push('/auth/signin')
+      }
+    }
+
+    loadUser()
+
+    // Listen for auth changes
+    const { createClient } = require('@/lib/supabase')
+    const supabase = createClient()
+    
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (event === 'SIGNED_OUT' || !session) {
+          setUser(null)
+          router.push('/auth/signin')
+        } else if (event === 'SIGNED_IN' && session?.user) {
+          setUser({
+            id: session.user.id,
+            email: session.user.email || '',
+            name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'Usuário',
+            avatar_url: session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture,
+            created_at: session.user.created_at,
+            updated_at: session.user.updated_at,
             preferences: {
               theme: 'light',
               pomodoro_duration: 25,
@@ -103,17 +147,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
             }
           })
         }
-      } catch (error) {
-        console.error('Error loading user:', error)
       }
-    }
+    )
 
-    loadUser()
-  }, [setUser])
+    return () => subscription.unsubscribe()
+  }, [setUser, router])
 
   const handleSignOut = async () => {
     try {
-      await authApi.signOut()
+      const { createClient } = await import('@/lib/supabase')
+      const supabase = createClient()
+      await supabase.auth.signOut()
       setUser(null)
       router.push('/auth/signin')
     } catch (error) {
@@ -342,14 +386,12 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
         {/* Page content */}
         <main className="flex-1 p-6">
-          <div className="max-w-7xl mx-auto">
-            {children}
-          </div>
+          {children}
         </main>
 
         {/* Footer */}
         <footer className="bg-white border-t border-gray-200 py-4 px-6">
-          <div className="max-w-7xl mx-auto text-center text-sm text-gray-500">
+          <div className="text-center text-sm text-gray-500">
             <p>
               © 2024 ADHD Organizer - Desenvolvido com ❤️ para mentes neurodivergentes
             </p>
